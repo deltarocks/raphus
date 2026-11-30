@@ -8,6 +8,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     dodo.url = "github:deltarocks/dodo/deltarocks";
+    dodo-bindgen = {
+      url = "github:are-we-dodo-yet/dodo-bindgen";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -16,6 +20,7 @@
       nixpkgs,
       importPnpmLock,
       dodo,
+      dodo-bindgen,
     }:
     let
       inherit (nixpkgs) lib;
@@ -31,6 +36,7 @@
           inherit pkgs;
           inherit (import importPnpmLock { inherit pkgs; }) importPnpmLock iplConfigHook;
           dodo = dodo.packages.${pkgs.stdenv.hostPlatform.system};
+          dodo-bindgen = dodo-bindgen.packages.${pkgs.stdenv.hostPlatform.system}.dodo-bindgen-cli;
         };
       forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
@@ -52,6 +58,8 @@
             pnpm
             raphus
             wasmbuildHook
+            dodo-bindgen
+            dodoBindgenHook
             ;
           default = scope.raphus;
         }
@@ -76,6 +84,26 @@
             test -f dist/package.json
             touch $out
           '';
+        }
+        // lib.optionalAttrs (packages ? dodoBindgenHook) {
+          dodo-bindgen-example = pkgs.stdenv.mkDerivation {
+            pname = "dodo-bindgen-example";
+            version = "0";
+            src = dodo-bindgen;
+            cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = "${dodo-bindgen}/Cargo.lock"; };
+            dodoBindgenRoot = "example";
+            nativeBuildInputs = [
+              pkgs.rustPlatform.cargoSetupHook
+              pkgs.cargo
+              pkgs.rustc
+              packages.dodoBindgenHook
+            ];
+            postInstall = ''
+              test -f $out/lib/libdodo_bindgen_example.ts
+              test -f $out/lib/rust_type.ts
+              test -f $out/lib/dodo_bindgen_example.${pkgs.stdenv.hostPlatform.rust.rustcTarget}${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}
+            '';
+          };
         }
       );
 

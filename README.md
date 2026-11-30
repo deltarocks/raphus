@@ -9,6 +9,10 @@ on [dodo](https://github.com/deltarocks/dodo).
 - `deno`, `denort`: dodo packages
 - `pnpm`: nixpkgs `pnpm_12`
 - `wasmbuildHook`: seeds `wasm-opt` for `@deno/wasmbuild`
+- `dodo-bindgen`: the
+  [dodo-bindgen](https://github.com/are-we-dodo-yet/dodo-bindgen) CLI
+- `dodoBindgenHook`: builds a `dodo_bindgen` crate and installs its native
+  library and generated TypeScript module
 - `raphus`: the `@deltarocks/raphus` CLI
 
 `deno.lock` dependencies are not supported.
@@ -78,6 +82,35 @@ binaries as a default (`NODE_ENV = null` disables it). `DENORT_BIN` points at
 `denort` (`denortPackage = null` drops it), so custom `buildPhase`s can run
 `deno compile` directly. The lock file defaults to `src + "/pnpm-lock.yaml"`;
 set `pnpmLockFile` when `src` is a derivation or the lock lives elsewhere.
+
+### Native bindings
+
+`dodoBindgenHook` replaces `buildPhase` and `installPhase` of a cargo build: it
+runs `dodo-bindgen` in `dodoBindgenRoot` (the crate directory, default `.`) and
+copies the crate's `lib/` to `$out/lib`: `<lib>.<target>.so` (or
+`.dylib`/`.dll`), `lib<lib>.ts` and `rust_type.ts`. It brings `dodo-bindgen` and
+`deno` (for `deno fmt`); cargo, rustc and vendored dependencies come from the
+derivation. `dodoBindgenFlags` are passed to `dodo-bindgen`; with `--output` the
+files land elsewhere, so set your own `installPhase`.
+
+```nix
+pkgs.stdenv.mkDerivation {
+  pname = "my-binding";
+  version = "0.1.0";
+  src = ./.;
+  cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
+  dodoBindgenRoot = "crates/my-binding";
+  nativeBuildInputs = [
+    pkgs.rustPlatform.cargoSetupHook
+    pkgs.cargo
+    pkgs.rustc
+    inputs'.raphus.packages.dodoBindgenHook
+  ];
+}
+```
+
+The `dodo_bindgen` crate the library links and the CLI have to agree on the
+metadata format: keep the crate's version in `Cargo.lock` at the CLI's.
 
 ## Releases
 
