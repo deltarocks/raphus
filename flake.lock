@@ -22,10 +22,10 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795999688,
+        "lastModified": 1796028507,
         "owner": "deltarocks",
         "repo": "dodo",
-        "rev": "389b8f3c2ca6a7f7adf39ce81e3640b829b333f7",
+        "rev": "8f33404c509c71928387d9b2ec0c566c134e04da",
         "type": "github"
       },
       "original": {
