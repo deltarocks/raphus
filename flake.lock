@@ -32,14 +32,15 @@
       "inputs": {
         "crane": "crane",
         "flake-parts": "flake-parts",
+        "laufey": "laufey",
         "nixpkgs": "nixpkgs",
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796028507,
+        "lastModified": 1796214579,
         "owner": "deltarocks",
         "repo": "dodo",
-        "rev": "8f33404c509c71928387d9b2ec0c566c134e04da",
+        "rev": "bbc7ab5b7cce9a875f7eede4e86a1498bcd28e92",
         "type": "github"
       },
       "original": {
@@ -112,12 +113,30 @@
         "type": "github"
       }
     },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
     "importPnpmLock": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
         ],
-        "systems": "systems"
+        "systems": "systems_2"
       },
       "locked": {
         "lastModified": 1795568597,
@@ -129,6 +148,32 @@
       "original": {
         "owner": "deltarocks",
         "repo": "importPnpmLock.nix",
+        "type": "github"
+      }
+    },
+    "laufey": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "nixpkgs": [
+          "dodo",
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "dodo",
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796120799,
+        "owner": "are-we-dodo-yet",
+        "repo": "laufey",
+        "rev": "3b286491a2caa81a5ae369840663990729a052f1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "are-we-dodo-yet",
+        "repo": "laufey",
+        "rev": "3b286491a2caa81a5ae369840663990729a052f1",
         "type": "github"
       }
     },
@@ -225,6 +270,21 @@
       }
     },
     "systems": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_2": {
       "locked": {
         "lastModified": 1681028828,
         "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
