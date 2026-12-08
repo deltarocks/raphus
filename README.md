@@ -8,7 +8,7 @@ on [dodo](https://github.com/deltarocks/dodo).
   dependency hash), then runs `deno task` or `deno compile`
 - `deno`, `denort`: dodo packages
 - `pnpm`: nixpkgs `pnpm_12`
-- `wasmbuildHook`: seeds `wasm-opt` for `@deno/wasmbuild`
+- `wasmbuildHook`: seeds `wasm-opt` for `@deno/wasmbuild` and `@dodoland/wasmbuild`
 - `dodo-bindgen`: the
   [dodo-bindgen](https://github.com/are-we-dodo-yet/dodo-bindgen) CLI
 - `dodoBindgenHook`: builds a `dodo_bindgen` crate and installs its native

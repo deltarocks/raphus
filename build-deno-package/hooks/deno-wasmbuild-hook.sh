@@ -17,8 +17,11 @@ denoWasmbuildHook() {
   local -r searchDir="${vendorDir:-node_modules}"
   wasmoptFiles=$(
     {
-      find "$searchDir" -path '*wasmbuild*' -name 'wasmopt.ts'
-      find -L "$searchDir" -maxdepth 4 -path '*wasmbuild*' -name 'wasmopt.ts'
+      find "$searchDir" -path '*wasmbuild*' \( -name 'wasmopt.ts' -o -name 'wasmbuild.js' \)
+      find -L "$searchDir" -maxdepth 4 -path '*wasmbuild*' \( -name 'wasmopt.ts' -o -name 'wasmbuild.js' \)
+      find . -mindepth 2 -maxdepth 3 -name node_modules -prune -print | while read -r dir; do
+        find -L "$dir" -maxdepth 4 -path '*wasmbuild*' \( -name 'wasmopt.ts' -o -name 'wasmbuild.js' \)
+      done
     } 2>/dev/null | sort -u
   )
 
