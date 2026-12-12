@@ -6,7 +6,6 @@
   importPnpmLock,
   iplConfigHook,
   deno,
-  denort,
   pnpm,
   denoHooks,
   wasmbuildHook,
@@ -39,7 +38,6 @@ lib.extendMkDerivation {
       },
       # The package used for every deno command in the build
       denoPackage ? deno,
-      denortPackage ? denort,
       pnpmPackage ? pnpm,
       NODE_ENV ? "production",
       # The script to run to build the project.
@@ -139,9 +137,6 @@ lib.extendMkDerivation {
     }
     // lib.optionalAttrs (NODE_ENV != null) {
       inherit NODE_ENV;
-    }
-    // lib.optionalAttrs (denortPackage != null) {
-      DENORT_BIN = lib.getExe' denortPackage "denort";
     }
     // lib.optionalAttrs (wasmbuildCrates != [ ]) {
       postConfigure = (args.postConfigure or "") + wasmbuildCargoConfigs;
