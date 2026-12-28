@@ -9,26 +9,19 @@ import {
 import decorators from "@babel/plugin-proposal-decorators";
 import reactJsx from "@babel/plugin-transform-react-jsx";
 import typescript from "@babel/preset-typescript";
-import {
-	copyFile,
-	mkdir,
-	readdir,
-	readFile,
-	rm,
-	stat,
-	writeFile,
-} from "node:fs/promises";
-import { basename, dirname, join, normalize, relative } from "node:path";
-import process from "node:process";
 import { parse as parseYaml } from "@std/yaml";
+import { emptyDir } from "@std/fs/empty-dir";
 import { expandGlob } from "@std/fs/expand-glob";
+import { walk } from "@std/fs/walk";
+import { basename, dirname, join, normalize, relative } from "@std/path";
 
-const root = process.cwd();
+const root = Deno.cwd();
 const out = join(root, "dist");
-const manifestText = await readFile(join(root, "package.json"), "utf8");
+const manifestText = await Deno.readTextFile(join(root, "package.json"));
 const pkg = JSON.parse(manifestText);
 
-const exists = (path: string) => stat(path).then((s) => s, () => undefined);
+const exists = (path: string) =>
+	Deno.stat(path).then((s) => s, () => undefined);
 const isSource = (file: string) =>
 	/\.[cm]?tsx?$/.test(file) && !/\.d\.[cm]?ts$/.test(file);
 const isScript = (file: string) => /\.[cm]?[jt]sx?$/.test(file);
@@ -44,10 +37,10 @@ async function configOptions(): Promise<ts.CompilerOptions> {
 	for (let dir = root;; dir = dirname(dir)) {
 		for (const name of ["tsconfig.json", "deno.json", "deno.jsonc"]) {
 			const file = join(dir, name);
-			if (!(await exists(file))?.isFile()) continue;
+			if (!(await exists(file))?.isFile) continue;
 			const { config } = ts.parseConfigFileTextToJson(
 				file,
-				await readFile(file, "utf8"),
+				await Deno.readTextFile(file),
 			);
 			const { jsx = "react-jsx", lib, ...rest } = config?.compilerOptions ?? {};
 			return ts.convertCompilerOptionsFromJson({
@@ -184,12 +177,12 @@ function strings(value: unknown): string[] {
 }
 
 async function expand(entry: string): Promise<string[]> {
-	if (!(await exists(join(root, entry)))?.isDirectory()) return [entry];
-	const files = await readdir(join(root, entry), { recursive: true });
+	if (!(await exists(join(root, entry)))?.isDirectory) return [entry];
 	const found = [];
-	for (const file of files) {
-		const path = join(entry, file);
-		if ((await exists(join(root, path)))?.isFile()) found.push(path);
+	for await (
+		const { path } of walk(join(root, entry), { includeDirs: false })
+	) {
+		if ((await exists(path))?.isFile) found.push(relative(root, path));
 	}
 	return found;
 }
@@ -207,17 +200,17 @@ while (queue.length) {
 		errors.push(`outside of package: ${file}`);
 		continue;
 	}
-	if (!(await exists(join(root, file)))?.isFile()) {
+	if (!(await exists(join(root, file)))?.isFile) {
 		errors.push(`missing ${file}`);
 		continue;
 	}
 	reachable.add(file);
 	const types = file.replace(/\.(c|m)?js$/, (_, m = "") => `.d.${m}ts`);
-	if (types !== file && (await exists(join(root, types)))?.isFile()) {
+	if (types !== file && (await exists(join(root, types)))?.isFile) {
 		reachable.add(types);
 	}
 	if (!isScript(file) && !file.endsWith(".css")) continue;
-	const text = await readFile(join(root, file), "utf8");
+	const text = await Deno.readTextFile(join(root, file));
 	for (const spec of refs(file, text)) {
 		queue.push(normalize(join(dirname(file), spec)));
 	}
@@ -261,19 +254,19 @@ async function transpile(file: string) {
 	};
 }
 
-await rm(out, { recursive: true, force: true });
+await emptyDir(out);
 const sources = [...reachable].filter(isSource);
 console.log("Reachable:", reachable);
 for (const file of reachable) {
 	const target = join(out, file);
-	await mkdir(dirname(target), { recursive: true });
+	await Deno.mkdir(dirname(target), { recursive: true });
 	if (!isSource(file)) {
-		await copyFile(join(root, file), target);
+		await Deno.copyFile(join(root, file), target);
 		continue;
 	}
 	const { code, map } = await transpile(file);
-	await writeFile(emitted(target), code);
-	await writeFile(`${emitted(target)}.map`, map);
+	await Deno.writeTextFile(emitted(target), code);
+	await Deno.writeTextFile(`${emitted(target)}.map`, map);
 }
 
 function denoTypes(): string {
@@ -350,14 +343,14 @@ type WorkspaceConfig = {
 
 async function workspaceRoot(): Promise<string | undefined> {
 	for (let dir = root;; dir = dirname(dir)) {
-		if ((await exists(join(dir, "pnpm-workspace.yaml")))?.isFile()) return dir;
+		if ((await exists(join(dir, "pnpm-workspace.yaml")))?.isFile) return dir;
 		if (dirname(dir) === dir) return undefined;
 	}
 }
 
 const workspaceDir = await workspaceRoot();
 const workspace: WorkspaceConfig = workspaceDir === undefined ? {} : (parseYaml(
-	await readFile(join(workspaceDir, "pnpm-workspace.yaml"), "utf8"),
+	await Deno.readTextFile(join(workspaceDir, "pnpm-workspace.yaml")),
 ) as WorkspaceConfig | null) ?? {};
 const catalogs: Record<string, Record<string, string>> = {
 	...workspace.catalogs,
@@ -365,7 +358,7 @@ const catalogs: Record<string, Record<string, string>> = {
 };
 
 const readVersion = async (dir: string): Promise<string | undefined> =>
-	JSON.parse(await readFile(join(dir, "package.json"), "utf8")).version;
+	JSON.parse(await Deno.readTextFile(join(dir, "package.json"))).version;
 
 let workspaceVersions: Promise<Map<string, string>> | undefined;
 function workspacePackages(): Promise<Map<string, string>> {
@@ -387,8 +380,8 @@ function workspacePackages(): Promise<Map<string, string>> {
 			) manifests.push(entry.path);
 		}
 		for (const file of manifests) {
-			if (!(await exists(file))?.isFile()) continue;
-			const { name, version } = JSON.parse(await readFile(file, "utf8"));
+			if (!(await exists(file))?.isFile) continue;
+			const { name, version } = JSON.parse(await Deno.readTextFile(file));
 			if (name && version) versions.set(name, version);
 		}
 		return versions;
@@ -467,13 +460,13 @@ manifest.publishConfig = { ...pkg.publishConfig };
 delete manifest.publishConfig.directory;
 delete manifest.publishConfig.linkDirectory;
 if (!Object.keys(manifest.publishConfig).length) delete manifest.publishConfig;
-await writeFile(
+await Deno.writeTextFile(
 	join(out, "package.json"),
 	JSON.stringify(manifest, null, 2) + "\n",
 );
 
 if (errors.length) {
 	console.error(errors.join("\n"));
-	process.exit(1);
+	Deno.exit(1);
 }
 console.log(`${pkg.name}: ${reachable.size} files -> ${relative(root, out)}`);

@@ -105,6 +105,11 @@
             '';
           };
         }
+        // lib.optionalAttrs (packages ? raphus) (
+          lib.filterAttrs (_: lib.isDerivation) (
+            self.legacyPackages.${pkgs.stdenv.hostPlatform.system}.callPackage ./build-deno-package/test { }
+          )
+        )
       );
 
       devShells = forAllSystems (pkgs: {

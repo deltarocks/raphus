@@ -1,6 +1,6 @@
 {
 	"name": "@deltarocks/raphus",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Transpile a Deno TypeScript package to JS and .d.ts before publishing",
 	"license": "MIT",
 	"type": "module",
@@ -16,11 +16,9 @@
 		"@babel/plugin-transform-react-jsx": "^8.0.1",
 		"@babel/preset-typescript": "^8.0.7",
 		"@std/fs": "jsr:^1.0.0",
+		"@std/path": "jsr:^1.0.0",
 		"@std/yaml": "jsr:^1.0.0",
 		"typescript": "~6.0.3"
-	},
-	"devDependencies": {
-		"@types/node": "^26.6.4"
 	},
 	"publishConfig": {
 		"access": "public",

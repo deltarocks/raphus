@@ -83,6 +83,60 @@ binaries as a default (`NODE_ENV = null` disables it). `DENORT_BIN` points at
 `deno compile` directly. The lock file defaults to `src + "/pnpm-lock.yaml"`;
 set `pnpmLockFile` when `src` is a derivation or the lock lives elsewhere.
 
+### Libraries and programs from nix
+
+A marker comment directly before a plain string literal asks nix for the file
+the string names:
+
+```ts
+const LIBRARY = /* nix-library: watch */ "watch";
+const MKFS = /* nix-binary: erofs-utils */ "mkfs.erofs";
+```
+
+The marker names an attribute of `nixPackages`, the string a file in that
+package: `lib/lib<string>.so` (`.dylib` on macOS) for `nix-library`,
+`bin/<string>` for `nix-binary`. Neither has a `lib` prefix or an extension of
+its own. [dodo-bindgen](https://github.com/are-we-dodo-yet/dodo-bindgen) writes
+the `nix-library` marker with the library name as the attribute.
+
+```nix
+inputs'.raphus.legacyPackages.buildDenoPackage {
+  pname = "my-app";
+  version = "0.1.0";
+  src = ./.;
+  binaryEntrypointPath = "main.ts";
+  nixPackages = {
+    watch = inputs'.interpreter.packages.libwatch;
+    inherit (pkgs) erofs-utils;
+    sbx-win-vm = null;
+  };
+}
+```
+
+After `configurePhase`, which installs `node_modules`, and before `buildPhase`,
+marked strings in JS and TS files of the source tree and of `node_modules` become
+absolute store paths; the comments stay. A `null` package keeps the plain name,
+for programs that do not exist on a system. The build fails on an attribute that
+is not in `nixPackages`, a file that is not in its package, and a marker that is
+not directly before a plain string literal. Files generated during `buildPhase`
+are not processed. Markers are always processed: `nixPackages` defaults to `{ }`,
+so a build with a marker and no `nixPackages` fails.
+
+Every path used is listed in `$out/nix-support/raphus-references`, so `$out` has
+to be a directory when there are any; without them the file is not written. Nix
+finds runtime references by scanning the output, and would miss a path inside a
+compressed bundle or a V8 snapshot. A derivation that copies only some files out
+of such a package has to copy this file too, or the libraries and programs can be
+missing from its closure:
+
+```nix
+installPhase = ''
+  mkdir -p $out/nix-support
+  cp -r ${my-app}/app $out/app
+  cp ${my-app}/nix-support/raphus-references $out/nix-support/
+'';
+```
+
 ### Native bindings
 
 `dodoBindgenHook` replaces `buildPhase` and `installPhase` of a cargo build: it

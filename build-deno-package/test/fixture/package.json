@@ -1,0 +1,12 @@
+{
+	"name": "nix-markers-fixture",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "mkdir -p dist && deno run --node-modules-dir=manual main.ts > dist/values.json"
+	},
+	"dependencies": {
+		"is-number": "7.0.0"
+	}
+}

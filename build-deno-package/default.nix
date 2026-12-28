@@ -9,6 +9,7 @@
   pnpm,
   denoHooks,
   wasmbuildHook,
+  nixMarkers,
 }:
 lib.extendMkDerivation {
   constructDrv = stdenvNoCC.mkDerivation;
@@ -25,6 +26,7 @@ lib.extendMkDerivation {
     "denoTaskSuffix"
     "wasmbuildCrates"
     "rustToolchain"
+    "nixPackages"
   ];
 
   extendDrvArgs =
@@ -77,6 +79,10 @@ lib.extendMkDerivation {
       # Rust toolchain with the wasm32-unknown-unknown target, required when
       # wasmbuildCrates is non-empty. Plain nixpkgs rustc lacks the wasm32 std.
       rustToolchain ? null,
+      # Packages for the `/* nix-library: <attribute> */` and
+      # `/* nix-binary: <attribute> */` markers, as an attrset. A null package
+      # keeps the plain name.
+      nixPackages ? { },
       ...
     }@args:
     let
@@ -95,6 +101,23 @@ lib.extendMkDerivation {
           CARGO_VENDOR_EOF
         ''
       ) wasmbuildCrates;
+
+      nixMarkersConfig = builtins.toJSON {
+        library = {
+          packages = lib.mapAttrs (
+            _: package: if package == null then null else "${lib.getLib package}"
+          ) nixPackages;
+          prefix = "lib/lib";
+          suffix = stdenvNoCC.hostPlatform.extensions.sharedLibrary;
+        };
+        binary = {
+          packages = lib.mapAttrs (
+            _: package: if package == null then null else "${lib.getBin package}"
+          ) nixPackages;
+          prefix = "bin/";
+          suffix = "";
+        };
+      };
 
       denoHooks' = denoHooks {
         inherit denoTaskSuffix denoTaskPrefix;
@@ -140,5 +163,19 @@ lib.extendMkDerivation {
     }
     // lib.optionalAttrs (wasmbuildCrates != [ ]) {
       postConfigure = (args.postConfigure or "") + wasmbuildCargoConfigs;
+    }
+    // lib.optionalAttrs (nixMarkers != null) {
+      preBuildPhases = [ "nixMarkersPhase" ] ++ args.preBuildPhases or [ ];
+      nixMarkersPhase = ''
+        ${lib.getExe nixMarkers} ${lib.escapeShellArg nixMarkersConfig} "$NIX_BUILD_TOP/raphus-references"
+      '';
+
+      preFixupPhases = [ "nixReferencesPhase" ] ++ args.preFixupPhases or [ ];
+      nixReferencesPhase = ''
+        if [ -s "$NIX_BUILD_TOP/raphus-references" ]; then
+          mkdir -p "$out/nix-support"
+          cp "$NIX_BUILD_TOP/raphus-references" "$out/nix-support/raphus-references"
+        fi
+      '';
     };
 }

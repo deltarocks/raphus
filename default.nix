@@ -14,6 +14,9 @@ pkgs.lib.makeScope pkgs.newScope (self: {
   denoHooks = self.callPackage ./build-deno-package/hooks { };
   wasmbuildHook = self.callPackage ./build-deno-package/hooks/wasmbuild.nix { };
   buildDenoPackage = self.callPackage ./build-deno-package { };
+  nixMarkers = self.callPackage ./build-deno-package/nix-markers.nix {
+    buildDenoPackage = self.callPackage ./build-deno-package { nixMarkers = null; };
+  };
 
   dodoBindgenHook = self.callPackage ./dodo-bindgen { };
 
