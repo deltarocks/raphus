@@ -145,11 +145,16 @@ installPhase = ''
 
 `dodoBindgenHook` replaces `buildPhase` and `installPhase` of a cargo build: it
 runs `dodo-bindgen` in `dodoBindgenRoot` (the crate directory, default `.`) and
-copies the crate's `lib/` to `$out/lib`: `<lib>.<target>.so` (or
-`.dylib`/`.dll`), `lib<lib>.ts` and `rust_type.ts`. It brings `dodo-bindgen` and
-`deno` (for `deno fmt`); cargo, rustc and vendored dependencies come from the
-derivation. `dodoBindgenFlags` are passed to `dodo-bindgen`; with `--output` the
-files land elsewhere, so set your own `installPhase`.
+copies the crate's `lib/` to `$out/lib`: `lib<lib>.so` (`.dylib` on macOS),
+`lib<lib>.ts` and `rust_type.ts`. It brings `dodo-bindgen`; cargo, rustc and
+vendored dependencies come from the derivation. `dodoBindgenFlags` are passed to
+`dodo-bindgen`; with `--output` the files land elsewhere, so set your own
+`installPhase`.
+
+The result can be used in `nixPackages` as it is: the generated module has a
+`nix-library` marker with `<lib>`. With `dodoBindgenFlags = [ "--js-only" ]` only
+the TypeScript is written, for a module published without its library; the crate
+is still built.
 
 ```nix
 pkgs.stdenv.mkDerivation {
@@ -168,7 +173,9 @@ pkgs.stdenv.mkDerivation {
 ```
 
 The `dodo_bindgen` crate the library links and the CLI have to agree on the
-metadata format: keep the crate's version in `Cargo.lock` at the CLI's.
+metadata format: keep the crate's version in `Cargo.lock` at the CLI's, now
+2.0.2. Its format and file names differ from 2.0.1, although `"2.0"` in
+`Cargo.toml` allows both.
 
 ## Releases
 

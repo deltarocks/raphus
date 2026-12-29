@@ -61,10 +61,10 @@
         "shelly": "shelly"
       },
       "locked": {
-        "lastModified": 1792327701,
+        "lastModified": 1798504364,
         "owner": "are-we-dodo-yet",
         "repo": "dodo-bindgen",
-        "rev": "990ba7e8e936686e7288962e5a03ea0f96a199e9",
+        "rev": "f8ed6626e902855921982f890b440476030edcf0",
         "type": "github"
       },
       "original": {

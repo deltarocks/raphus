@@ -1,12 +1,8 @@
 {
   makeSetupHook,
   dodo-bindgen,
-  deno,
 }:
 makeSetupHook {
   name = "dodo-bindgen-hook";
-  propagatedBuildInputs = [
-    dodo-bindgen
-    deno
-  ];
+  propagatedBuildInputs = [ dodo-bindgen ];
 } ./dodo-bindgen-hook.sh

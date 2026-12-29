@@ -85,26 +85,46 @@
             touch $out
           '';
         }
-        // lib.optionalAttrs (packages ? dodoBindgenHook) {
-          dodo-bindgen-example = pkgs.stdenv.mkDerivation {
-            pname = "dodo-bindgen-example";
-            version = "0";
-            src = dodo-bindgen;
-            cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = "${dodo-bindgen}/Cargo.lock"; };
-            dodoBindgenRoot = "example";
-            nativeBuildInputs = [
-              pkgs.rustPlatform.cargoSetupHook
-              pkgs.cargo
-              pkgs.rustc
-              packages.dodoBindgenHook
-            ];
-            postInstall = ''
-              test -f $out/lib/libdodo_bindgen_example.ts
-              test -f $out/lib/rust_type.ts
-              test -f $out/lib/dodo_bindgen_example.${pkgs.stdenv.hostPlatform.rust.rustcTarget}${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}
-            '';
-          };
-        }
+        // lib.optionalAttrs (packages ? dodoBindgenHook) (
+          let
+            example =
+              args:
+              pkgs.stdenv.mkDerivation (
+                {
+                  pname = "dodo-bindgen-example";
+                  version = "0";
+                  src = dodo-bindgen;
+                  cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = "${dodo-bindgen}/Cargo.lock"; };
+                  dodoBindgenRoot = "example";
+                  nativeBuildInputs = [
+                    pkgs.rustPlatform.cargoSetupHook
+                    pkgs.cargo
+                    pkgs.rustc
+                    packages.dodoBindgenHook
+                  ];
+                }
+                // args
+              );
+            library = "libdodo_bindgen_example${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}";
+          in
+          {
+            dodo-bindgen-example = example {
+              postInstall = ''
+                grep -F "/* nix-library: dodo_bindgen_example */ 'dodo_bindgen_example'" $out/lib/libdodo_bindgen_example.ts
+                test -f $out/lib/rust_type.ts
+                test -f $out/lib/${library}
+              '';
+            };
+            dodo-bindgen-example-js-only = example {
+              dodoBindgenFlags = [ "--js-only" ];
+              postInstall = ''
+                test -f $out/lib/libdodo_bindgen_example.ts
+                test -f $out/lib/rust_type.ts
+                test ! -e $out/lib/${library}
+              '';
+            };
+          }
+        )
         // lib.optionalAttrs (packages ? raphus) (
           lib.filterAttrs (_: lib.isDerivation) (
             self.legacyPackages.${pkgs.stdenv.hostPlatform.system}.callPackage ./build-deno-package/test { }
