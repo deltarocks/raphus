@@ -1,4 +1,4 @@
-import dependency from "is-number";
+import dependency from "to-regex-range";
 
 const values = {
 	library: /* nix-library: fixture */ 'fixture',
@@ -7,6 +7,7 @@ const values = {
 	inString: "/* nix-library: absent */ 'absent'",
 	plain: /* nix-binary: absent-utils */ "plain-tool",
 	dependency: dependency.library,
+	transitive: dependency.transitive,
 };
 
 console.log(JSON.stringify(values));

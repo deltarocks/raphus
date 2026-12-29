@@ -7,6 +7,6 @@
 		"build": "mkdir -p dist && deno run --node-modules-dir=manual main.ts > dist/values.json"
 	},
 	"dependencies": {
-		"is-number": "7.0.0"
+		"to-regex-range": "5.0.1"
 	}
 }

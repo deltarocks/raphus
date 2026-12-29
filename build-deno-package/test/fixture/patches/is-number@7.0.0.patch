@@ -6,4 +6,4 @@ diff --git a/index.js b/index.js
    return false;
  };
 +
-+module.exports.library = /* nix-library: fixture */ 'fixture';
++module.exports.library = /* nix-library: transitive */ 'fixture';

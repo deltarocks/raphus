@@ -167,7 +167,7 @@ lib.extendMkDerivation {
     // lib.optionalAttrs (nixMarkers != null) {
       preBuildPhases = [ "nixMarkersPhase" ] ++ args.preBuildPhases or [ ];
       nixMarkersPhase = ''
-        ${lib.getExe nixMarkers} ${lib.escapeShellArg nixMarkersConfig} "$NIX_BUILD_TOP/raphus-references"
+        ${lib.getExe nixMarkers} ${lib.escapeShellArg nixMarkersConfig} "$NIX_BUILD_TOP/raphus-references" "$NIX_BUILD_TOP"
       '';
 
       preFixupPhases = [ "nixReferencesPhase" ] ++ args.preFixupPhases or [ ];

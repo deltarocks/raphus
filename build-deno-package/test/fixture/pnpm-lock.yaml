@@ -5,15 +5,16 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  is-number@7.0.0: 5a2e4ed34bde86d7451d947c46e1ab823f9e7c60fee3138360704cfc4fcdc9ad
+  is-number@7.0.0: 45bb443d188e7749f997b3d4bb75e903cd73d0f1973157687fd8159ea660952c
+  to-regex-range@5.0.1: 3027a61c7c67d8e19215967fd612808dcb961ee4cd89502a46984fbd1d0ceba5
 
 importers:
 
   .:
     dependencies:
-      is-number:
-        specifier: 7.0.0
-        version: 7.0.0(patch_hash=5a2e4ed34bde86d7451d947c46e1ab823f9e7c60fee3138360704cfc4fcdc9ad)
+      to-regex-range:
+        specifier: 5.0.1
+        version: 5.0.1(patch_hash=3027a61c7c67d8e19215967fd612808dcb961ee4cd89502a46984fbd1d0ceba5)
 
 packages:
 
@@ -21,6 +22,14 @@ packages:
     resolution: {integrity: sha512-41Cifkg6e8TylSpdtTpeLVMqvSBEVzTttHvERD741+pnZ8ANv0004MRL43QKPDlK9cGvNp6NZWZUBlbGXYxxng==}
     engines: {node: '>=0.12.0'}
 
+  to-regex-range@5.0.1:
+    resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
+    engines: {node: '>=8.0'}
+
 snapshots:
 
-  is-number@7.0.0(patch_hash=5a2e4ed34bde86d7451d947c46e1ab823f9e7c60fee3138360704cfc4fcdc9ad): {}
+  is-number@7.0.0(patch_hash=45bb443d188e7749f997b3d4bb75e903cd73d0f1973157687fd8159ea660952c): {}
+
+  to-regex-range@5.0.1(patch_hash=3027a61c7c67d8e19215967fd612808dcb961ee4cd89502a46984fbd1d0ceba5):
+    dependencies:
+      is-number: 7.0.0(patch_hash=45bb443d188e7749f997b3d4bb75e903cd73d0f1973157687fd8159ea660952c)

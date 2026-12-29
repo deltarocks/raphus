@@ -15,8 +15,11 @@ type Token = {
 	loc: { start: { line: number } };
 };
 
-const [configText, referencesPath] = Deno.args;
+const [configText, referencesPath, buildTop] = Deno.args;
 const config: Record<Kind, Lookup> = JSON.parse(configText);
+
+const source = await Deno.realPath(".");
+const writable = `${await Deno.realPath(buildTop)}/`;
 
 const errors: string[] = [];
 const references = new Set<string>();
@@ -44,6 +47,9 @@ function tokenize(file: string, text: string): Token[] {
 }
 
 async function replaceIn(file: string) {
+	const shown = file.startsWith(`${source}/`)
+		? file.slice(source.length + 1)
+		: file;
 	const text = await Deno.readTextFile(file);
 	if (!/\/\*\s*nix-(?:library|binary)\b/.test(text)) return;
 
@@ -59,7 +65,7 @@ async function replaceIn(file: string) {
 		const [, kind, attribute = ""] = marker;
 		const fail = (message: string) =>
 			errors.push(
-				`${file}:${token.loc.start.line}: /*${token.value}*/ ${message}`,
+				`${shown}:${token.loc.start.line}: /*${token.value}*/ ${message}`,
 			);
 		if (!/^\S+$/.test(attribute)) {
 			fail("does not name an attribute of nixPackages");
@@ -91,6 +97,10 @@ async function replaceIn(file: string) {
 			fail(`needs ${prefix}${name}${suffix}, which is not in ${root}`);
 			continue;
 		}
+		if (!file.startsWith(writable)) {
+			fail("is outside of the build directory and cannot be replaced");
+			continue;
+		}
 		references.add(path);
 		output += text.slice(copied, literal.start) + JSON.stringify(path);
 		copied = literal.end;
@@ -104,13 +114,43 @@ async function replaceIn(file: string) {
 	await Deno.rename(temporary, file);
 }
 
-const files = walk(".", {
-	includeDirs: false,
-	includeSymlinks: false,
-	match: [/\.[cm]?[jt]sx?$/],
-	skip: [/\.d\.[cm]?ts$/],
-});
-for await (const { path } of files) await replaceIn(path);
+const isScript = (path: string) =>
+	/\.[cm]?[jt]sx?$/.test(path) && !/\.d\.[cm]?ts$/.test(path);
+
+async function resolveLink(path: string) {
+	try {
+		const target = await Deno.realPath(path);
+		return { target, ...await Deno.stat(target) };
+	} catch (error) {
+		if (error instanceof Deno.errors.NotFound) return undefined;
+		throw error;
+	}
+}
+
+const files = new Set<string>();
+const walked = new Set<string>();
+const queue = [source];
+for (const root of queue) {
+	if ([...walked].some((dir) => `${root}/`.startsWith(`${dir}/`))) continue;
+	walked.add(root);
+	for await (const entry of walk(root, { includeDirs: false })) {
+		if (!entry.isSymlink) {
+			if (isScript(entry.path)) files.add(entry.path);
+			continue;
+		}
+		const link = await resolveLink(entry.path);
+		if (link?.isFile && isScript(link.target)) files.add(link.target);
+		if (link?.isDirectory) {
+			const modules = `${link.target}/`.lastIndexOf("/node_modules/");
+			queue.push(
+				modules === -1
+					? link.target
+					: link.target.slice(0, modules + "/node_modules".length),
+			);
+		}
+	}
+}
+for (const file of files) await replaceIn(file);
 
 if (errors.length > 0) {
 	for (const error of errors) console.error(`ERROR: ${error}`);

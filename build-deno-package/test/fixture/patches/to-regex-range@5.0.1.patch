@@ -1,0 +1,10 @@
+diff --git a/index.js b/index.js
+--- a/index.js
++++ b/index.js
+@@ -286,3 +286,6 @@
+  */
+ 
+ module.exports = toRegexRange;
++
++module.exports.library = /* nix-library: dependency */ 'fixture';
++module.exports.transitive = require('is-number').library;

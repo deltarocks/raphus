@@ -114,12 +114,16 @@ inputs'.raphus.legacyPackages.buildDenoPackage {
 ```
 
 After `configurePhase`, which installs `node_modules`, and before `buildPhase`,
-marked strings in JS and TS files of the source tree and of `node_modules` become
-absolute store paths; the comments stay. A `null` package keeps the plain name,
-for programs that do not exist on a system. The build fails on an attribute that
-is not in `nixPackages`, a file that is not in its package, and a marker that is
-not directly before a plain string literal. Files generated during `buildPhase`
-are not processed. Markers are always processed: `nixPackages` defaults to `{ }`,
+marked strings in JS and TS files of the source tree and of `node_modules`
+become absolute store paths; the comments stay. A `null` package keeps the plain
+name, for programs that do not exist on a system. The build fails on an
+attribute that is not in `nixPackages`, a file that is not in its package, and a
+marker that is not directly before a plain string literal. Files generated
+during `buildPhase` are not processed. Links are followed, so packages in pnpm's
+virtual store are covered both in `node_modules/.pnpm` and with
+`enableGlobalVirtualStore`, where they are in the build's own store under
+`$HOME`. A marker that would have to be replaced outside of the build directory
+fails the build. Markers are always processed: `nixPackages` defaults to `{ }`,
 so a build with a marker and no `nixPackages` fails.
 
 Every path used is listed in `$out/nix-support/raphus-references`, so `$out` has
